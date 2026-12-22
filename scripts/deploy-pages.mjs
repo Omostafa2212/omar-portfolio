@@ -20,6 +20,9 @@ if (!existsSync("out/index.html")) throw new Error("out/index.html is missing: t
 
 rmSync("out/.git", { recursive: true, force: true });
 run("git init -q -b gh-pages", "out");
+// Publish the built files byte for byte, and allow the long paths Next produces (Windows).
+run("git config core.autocrlf false", "out");
+run("git config core.longpaths true", "out");
 run(`git -c user.name="${name}" -c user.email="${email}" add -A`, "out");
 run(`git -c user.name="${name}" -c user.email="${email}" commit -q -m "Deploy ${source}"`, "out");
 run(`git push -f "${origin}" gh-pages`, "out");
