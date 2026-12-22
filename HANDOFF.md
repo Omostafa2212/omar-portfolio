@@ -2,6 +2,15 @@
 
 Everything needed to pick this project up on another machine.
 
+## Links
+
+- Live site: https://omostafa2212.github.io/omar-portfolio/
+- Repository: https://github.com/Omostafa2212/omar-portfolio (public)
+- `main` — the source. `gh-pages` — the built site only, written by `npm run deploy:pages`; do not edit it by hand.
+- Hosting: GitHub Pages, serving the `gh-pages` branch.
+
+To continue on another device: `git clone https://github.com/Omostafa2212/omar-portfolio.git`, then the commands below.
+
 ## Run it
 
 Needs Node.js 20 or newer.
