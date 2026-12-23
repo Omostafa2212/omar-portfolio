@@ -23,22 +23,19 @@ export default function Header() {
       return;
     }
     const sections = NAV.map((n) => document.getElementById(n.id)).filter(Boolean) as HTMLElement[];
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) setActive(e.target.id);
-        });
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    sections.forEach((s) => io.observe(s));
-    const onScroll = () => {
-      if (window.scrollY < window.innerHeight * 0.5) setActive(null);
+    // The section that has reached the middle of the screen; at the foot of the page, the last one.
+    const mark = () => {
+      const line = window.innerHeight * 0.45;
+      const atEnd = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      const reached = atEnd ? sections : sections.filter((s) => s.getBoundingClientRect().top <= line);
+      setActive(reached.at(-1)?.id ?? null);
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    mark();
+    window.addEventListener("scroll", mark, { passive: true });
+    window.addEventListener("resize", mark);
     return () => {
-      io.disconnect();
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", mark);
+      window.removeEventListener("resize", mark);
     };
   }, [onHome, pathname]);
 

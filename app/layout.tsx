@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     siteName: fullName,
     title: `${fullName} — ${site.title}`,
     description: site.bio,
-    images: [{ url: asset("/media/concrete/exterior.jpg"), width: 2160, height: 1350, alt: "Concrete — street front" }],
+    images: [{ url: asset("/media/share.jpg"), width: 1200, height: 675, alt: "Concrete: the atrium under its oval skylight" }],
   },
 };
 
@@ -45,7 +45,8 @@ setTimeout(function(){if(!d.dataset.ready)d.dataset.intro='done'},2600);}catch(e
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`} suppressHydrationWarning>
+    // data-scroll-behavior: links within a page glide, a new page simply opens at its top.
+    <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${text.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
       </head>

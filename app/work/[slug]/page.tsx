@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ContactLinks from "@/components/ContactLinks";
 import MediaBlock from "@/components/MediaBlock";
-import { getProject, publishedProjects, type Media } from "@/content/projects";
+import { getProject, publishedProjects } from "@/content/projects";
 
 type Params = { slug: string };
 
@@ -16,114 +18,83 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   return p ? { title: p.title, description: p.summary } : {};
 }
 
-const isTall = (m?: Media) => !!m && m.height > m.width;
-const isTallImage = (m?: Media) => isTall(m) && m!.type === "image";
-
-/**
- * The first frame always stands alone. After it, consecutive tall images
- * sit side by side; wide frames and film run full width.
- */
-function arrange(seq: Media[]) {
-  const rows: Media[][] = [];
-  let i = 0;
-  while (i < seq.length) {
-    if (i > 0 && isTallImage(seq[i]) && isTallImage(seq[i + 1])) {
-      rows.push([seq[i], seq[i + 1]]);
-      i += 2;
-    } else {
-      rows.push([seq[i]]);
-      i += 1;
-    }
-  }
-  return rows;
-}
-
 export default async function ProjectPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
   const project = getProject(slug);
   if (!project) notFound();
 
-  const idx = publishedProjects.findIndex((p) => p.slug === slug);
-  const next = publishedProjects[(idx + 1) % publishedProjects.length];
-  const rows = arrange(project.sequence);
-  const behance = project.sources?.find((s) => s.includes("behance.net"));
+  const { cover } = project;
+  const tall = cover.height > cover.width;
+  const next = publishedProjects[(publishedProjects.indexOf(project) + 1) % publishedProjects.length];
+  const facts = [
+    ...(project.credits ?? []),
+    ...(project.tools ? [{ label: "Tools", value: project.tools.join(", ") }] : []),
+    ...(project.year ? [{ label: "Year", value: project.year }] : []),
+  ];
 
   return (
     <article className="project">
-      <header className="project-head">
+      {/* The title and what Omar did, then the opening frame: all of it on the first screen, on a phone too. */}
+      <header className={`project-top ${tall ? "is-tall" : "is-wide"}`}>
         <Link href="/#work" className="back-link">
           All work
         </Link>
         <h1 className="project-title">{project.title}</h1>
-        <div className="project-intro">
-          <p className="project-summary">{project.summary}</p>
-          <dl className="project-facts">
-            {project.category && (
-              <div>
-                <dt>Category</dt>
-                <dd>{project.category}</dd>
-              </div>
-            )}
-            {project.role && (
-              <div>
-                <dt>Role</dt>
-                <dd>{project.role}</dd>
-              </div>
-            )}
-            {project.tools && (
-              <div>
-                <dt>Tools</dt>
-                <dd>{project.tools.join(", ")}</dd>
-              </div>
-            )}
-            {project.year && (
-              <div>
-                <dt>Year</dt>
-                <dd>{project.year}</dd>
-              </div>
-            )}
-            {project.credits?.map((c) => (
-              <div key={c.label}>
-                <dt>{c.label}</dt>
-                <dd>{c.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        <p className="project-role">
+          <span>Role</span> {project.role}
+        </p>
+        <figure className="project-cover">
+          <Image src={cover.src} width={cover.width} height={cover.height} alt={cover.alt} sizes={tall ? "(max-width: 767px) 100vw, 40vw" : "100vw"} preload />
+        </figure>
+        <p className="project-summary">{project.summary}</p>
+        <dl className="project-facts">
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+          {project.behance && (
+            <div>
+              <dt>Also on</dt>
+              <dd>
+                <a href={project.behance} target="_blank" rel="noopener noreferrer">
+                  Behance<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </dd>
+            </div>
+          )}
+        </dl>
       </header>
 
       <div className="sequence">
-        {rows.map((row, i) => {
-          const single = row.length === 1;
-          const tall = single && isTall(row[0]);
-          return (
-            <div key={i} className={`seq-row ${single ? (tall ? "is-tall" : "is-full") : "is-pair"}`}>
-              {row.map((m, j) => (
-                <MediaBlock
-                  key={j}
-                  item={m}
-                  priority={i === 0}
-                  sizes={single ? (tall ? "(max-width: 767px) 100vw, 56vw" : "100vw") : "(max-width: 767px) 100vw, 50vw"}
-                />
-              ))}
-            </div>
-          );
-        })}
+        {project.sequence.map((row, i) => (
+          <div key={i} className={`seq-row${row[0].height > row[0].width ? " is-tall" : ""}`} data-items={row.length}>
+            {row.map((m) => (
+              <MediaBlock key={m.src} item={m} sizes={`(max-width: 767px) 100vw, ${Math.round(100 / row.length)}vw`} />
+            ))}
+          </div>
+        ))}
       </div>
 
-      <footer className="project-foot">
-        {behance && (
-          <a href={behance} target="_blank" rel="noopener noreferrer" className="small-link">
-            Also on Behance<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        )}
-        {next && next.slug !== project.slug && (
-          <Link href={`/work/${next.slug}`} className="next-link">
-            <span>Next project</span>
-            <strong>{next.title}</strong>
-          </Link>
-        )}
-      </footer>
+      <section className="project-contact" aria-labelledby="project-contact-heading">
+        <h2 id="project-contact-heading" className="section-heading">
+          Contact
+        </h2>
+        <ContactLinks />
+      </section>
+
+      {next !== project && (
+        <Link href={`/work/${next.slug}`} className="next-link" aria-labelledby="next-label next-title">
+          <span className="next-text">
+            <span id="next-label">Next project</span>
+            <strong id="next-title">{next.title}</strong>
+          </span>
+          <span className={`next-image${next.cover.height > next.cover.width ? " is-tall" : ""}`}>
+            <Image src={next.cover.src} width={next.cover.width} height={next.cover.height} alt="" sizes="(max-width: 767px) 100vw, 34vw" />
+          </span>
+        </Link>
+      )}
     </article>
   );
 }

@@ -1,7 +1,7 @@
 // Serves the static build (./out) exactly as GitHub Pages does: under /omar-portfolio/ on port 3200.
 //   npm run build:pages && npm run preview:pages   ->  http://localhost:3200/omar-portfolio/
 import { createServer } from "node:http";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 
 const BASE = process.env.PAGES_BASE ?? "/omar-portfolio";
@@ -27,5 +27,18 @@ createServer((req, res) => {
     res.writeHead(404, { "Content-Type": TYPES[".html"] }).end(existsSync(notFound) ? readFileSync(notFound) : "Not found");
     return;
   }
-  res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+  // Films are asked for in pieces (that is how a player seeks); GitHub Pages answers those, so this does too.
+  const { size } = statSync(file);
+  const headers = { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream", "Accept-Ranges": "bytes" };
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
+  if (range && (range[1] || range[2])) {
+    const start = range[1] ? Number(range[1]) : size - Number(range[2]);
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (start > end) return res.writeHead(416, { "Content-Range": `bytes */${size}` }).end();
+    res.writeHead(206, { ...headers, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": end - start + 1 });
+    createReadStream(file, { start, end }).on("error", () => res.destroy()).pipe(res);
+    return;
+  }
+  res.writeHead(200, { ...headers, "Content-Length": size });
+  createReadStream(file).on("error", () => res.destroy()).pipe(res);
 }).listen(PORT, () => console.log(`out/ served at http://localhost:${PORT}${BASE}/`));
